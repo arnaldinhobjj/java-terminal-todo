@@ -92,6 +92,10 @@ The same standard is used in every file, and the editor applies it automatically
 | R10 Exit | TC-019 | |
 | R11 Clear the screen before the menu | TC-018 | |
 
+## Version control
+
+The project is a Git repository. Run `git log --stat` to see each stage of development: the first packaged version, the simplified year-one version, adding `TaskList`, file saving and tests, and the final clean-up. Compiled files (`out/`, `*.class`) and the files the program writes (`todo.txt`, `test-tasks.txt`) are listed in `.gitignore` so they are never committed.
+
 ## Known limits
 
 - Search is case-sensitive ("milk" does not find "Milk").
