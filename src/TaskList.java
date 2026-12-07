@@ -10,12 +10,14 @@ import java.util.ArrayList;
  * copy every task across, then use the bigger array from then on.
  */
 public class TaskList {
+    // 5 is a small starting size: most lists are short, and grow() handles longer ones.
     private Task[] tasks = new Task[5];
-    private int count = 0;
+    // How many slots are really used. tasks.length is only how much room there is.
+    private int taskCount = 0;
 
     /** Returns how many tasks are in the list (not the size of the array). */
     public int size() {
-        return count;
+        return taskCount;
     }
 
     /** Returns the task at the given position. 0 is the first task. */
@@ -29,25 +31,28 @@ public class TaskList {
      * and never causes an ArrayIndexOutOfBoundsException.
      */
     public boolean isValidIndex(int index) {
-        return index >= 0 && index < count;
+        return index >= 0 && index < taskCount;
     }
 
     /** Adds a task to the end of the list, growing the array first if it is full. */
     public void add(Task task) {
-        if (count == tasks.length) {
+        if (taskCount == tasks.length) {
             grow();
         }
-        tasks[count] = task;
-        count++;
+        tasks[taskCount] = task;
+        taskCount++;
     }
 
-    /** Makes the array twice as big and copies the tasks across (Lab 8, Exercise 2). */
+    /**
+     * Makes the array twice as big and copies the tasks across (Lab 8, Exercise 2).
+     * Doubling (instead of adding 1 slot) means the copying happens rarely, not on every add.
+     */
     private void grow() {
-        Task[] bigger = new Task[tasks.length * 2];
-        for (int i = 0; i < count; i++) {
-            bigger[i] = tasks[i];
+        Task[] biggerArray = new Task[tasks.length * 2];
+        for (int i = 0; i < taskCount; i++) {
+            biggerArray[i] = tasks[i];
         }
-        tasks = bigger;
+        tasks = biggerArray;
     }
 
     /** Marks the task at the given position as done. Returns false if there is no task there. */
@@ -67,11 +72,12 @@ public class TaskList {
         if (!isValidIndex(index)) {
             return false;
         }
-        for (int i = index; i < count - 1; i++) {
+        for (int i = index; i < taskCount - 1; i++) {
             tasks[i] = tasks[i + 1];
         }
-        count--;
-        tasks[count] = null;
+        taskCount--;
+        // The last slot still points at a task that was copied left; clear it so no copy is left over.
+        tasks[taskCount] = null;
         return true;
     }
 
@@ -82,12 +88,12 @@ public class TaskList {
      * The search is case-sensitive: "milk" does not find "Milk".
      */
     public ArrayList<Task> search(String word) {
-        ArrayList<Task> found = new ArrayList<Task>();
-        for (int i = 0; i < count; i++) {
+        ArrayList<Task> matchingTasks = new ArrayList<Task>();
+        for (int i = 0; i < taskCount; i++) {
             if (tasks[i].getTitle().contains(word)) {
-                found.add(tasks[i]);
+                matchingTasks.add(tasks[i]);
             }
         }
-        return found;
+        return matchingTasks;
     }
 }

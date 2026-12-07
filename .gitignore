@@ -1,0 +1,5 @@
+out/
+*.class
+test-tasks.txt
+todo.txt
+.DS_Store

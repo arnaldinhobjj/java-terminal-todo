@@ -7,31 +7,35 @@ import java.util.Scanner;
 /**
  * Saves a TaskList to a text file and loads it back (Lecture 10).
  *
- * Each task takes 4 lines in the file, always in this order:
- *   type      (Simple or Deadline)
+ * Each task takes 2 lines in the file, always in this order:
  *   title
  *   done      (true or false)
- *   due date  (- when there is none)
  * Using one line per value means loading only needs nextLine(), with no
- * splitting of text.
+ * splitting of text, and a person can still read the file in any text editor.
+ *
+ * The file name is a parameter (not fixed here) so the tests can use their own
+ * file and never overwrite the user's todo.txt.
  */
 public class TaskFile {
 
-    /** Writes every task to the file. Returns false if the file could not be written. */
-    public static boolean save(TaskList list, String fileName) {
+    /**
+     * Writes every task to the file, replacing what was there before.
+     * Returns true or false instead of printing, so this class never talks to the
+     * user; Main decides what message to show.
+     */
+    public static boolean save(TaskList taskList, String fileName) {
         try {
-            File myFile = new File(fileName);
-            FileWriter myWriter = new FileWriter(myFile);
-            for (int i = 0; i < list.size(); i++) {
-                Task task = list.get(i);
-                myWriter.write(task.getType() + "\n");
-                myWriter.write(task.getTitle() + "\n");
-                myWriter.write(task.isDone() + "\n");
-                myWriter.write(task.getDueDate() + "\n");
+            File file = new File(fileName);
+            FileWriter writer = new FileWriter(file);
+            for (int i = 0; i < taskList.size(); i++) {
+                Task task = taskList.get(i);
+                writer.write(task.getTitle() + "\n");
+                writer.write(task.isDone() + "\n");
             }
-            myWriter.close();
+            writer.close();
             return true;
         } catch (IOException e) {
+            // For example, the folder is read-only or a folder already has this name.
             return false;
         }
     }
@@ -42,27 +46,27 @@ public class TaskFile {
      * so Main can tell the user and keep the list it already has.
      */
     public static TaskList load(String fileName) {
-        TaskList list = new TaskList();
-        Scanner myReader = null;
+        TaskList taskList = new TaskList();
+        // Declared before try so finally can see it and close it.
+        Scanner reader = null;
         try {
-            File myFile = new File(fileName);
-            myReader = new Scanner(myFile);
-            while (myReader.hasNextLine()) {
-                String type = myReader.nextLine();
-                String title = myReader.nextLine();
-                String done = myReader.nextLine();
-                String dueDate = myReader.nextLine();
+            File file = new File(fileName);
+            reader = new Scanner(file);
+            while (reader.hasNextLine()) {
+                String title = reader.nextLine();
+                String doneText = reader.nextLine();
 
-                Task task;
-                if (type.equals("Deadline")) {
-                    task = new DeadlineTask(title, dueDate);
-                } else {
-                    task = new SimpleTask(title);
+                // Our files always have true or false on this line.
+                // Anything else means this is not a saved to-do list.
+                if (!doneText.equals("true") && !doneText.equals("false")) {
+                    return null;
                 }
-                if (done.equals("true")) {
+
+                Task task = new Task(title);
+                if (doneText.equals("true")) {
                     task.markDone();
                 }
-                list.add(task);
+                taskList.add(task);
             }
         } catch (FileNotFoundException e) {
             return null;
@@ -71,10 +75,10 @@ public class TaskFile {
             return null;
         } finally {
             // finally always runs, so the file is closed even when something went wrong.
-            if (myReader != null) {
-                myReader.close();
+            if (reader != null) {
+                reader.close();
             }
         }
-        return list;
+        return taskList;
     }
 }

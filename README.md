@@ -1,6 +1,6 @@
 # Java Terminal Todo List
 
-A to-do list that runs in the terminal. You can add tasks (with or without a due date), view them, mark them done, delete them, search them, and save or load the list as a `.txt` file.
+A to-do list that runs in the terminal. You can add tasks, view them, mark them done, delete them, search them, and save or load the list. The list is always saved to `todo.txt` in the folder you run the program from. The screen is cleared before the menu is shown; after each action the program waits for Enter so you can read the result first.
 
 ## Run it (JDK 17 or newer)
 
@@ -30,7 +30,7 @@ Windows:
 test.bat
 ```
 
-The last line should say `28 passed, 0 failed`.
+The last line should say `26 passed, 0 failed`.
 
 ## Menu
 
@@ -41,8 +41,8 @@ The last line should say `28 passed, 0 failed`.
 3. Mark task as done
 4. Delete task
 5. Search tasks
-6. Save to file
-7. Load from file
+6. Save to todo.txt
+7. Load from todo.txt
 0. Exit
 ```
 
@@ -50,9 +50,7 @@ The last line should say `28 passed, 0 failed`.
 
 | File | What it does | Lecture |
 |---|---|---|
-| `src/Task.java` | Abstract class for every task: title, done, `toString` | Week 7, Week 9 |
-| `src/SimpleTask.java` | A task with only a title (`extends Task`) | Week 9 |
-| `src/DeadlineTask.java` | A task with a due date; adds the date to `toString` | Week 9 |
+| `src/Task.java` | One task: private title and done, getters, `toString` | Week 7 |
 | `src/TaskList.java` | Keeps the tasks in an array that grows when full; add, mark done, remove, search | Lecture 5, Lab 8 |
 | `src/TaskFile.java` | Saves and loads the list with `FileWriter` and `Scanner` | Lecture 10 |
 | `src/Main.java` | The menu: reads input and prints messages | Bootcamp, Weeks 1–3 |
@@ -64,28 +62,38 @@ The last line should say `28 passed, 0 failed`.
 
 - **Main only talks to the user.** All the work on tasks is in `TaskList`, so `TaskListTest` can test it without typing into the menu.
 - **An array that grows** instead of a fixed size: it starts with room for 5 and doubles when full, copying the tasks across (Lab 8). An `ArrayList` would do this for you, but the array shows how it works.
-- **`Task` is abstract** because a plain "task" is never created: it is always a `SimpleTask` or a `DeadlineTask`. The shared code is written once in `Task`.
-- **Polymorphism:** `viewTasks` prints every task the same way (`list.get(i)`), but a `DeadlineTask` adds its date because it has its own `toString`. `TaskFile` asks each task for `getType()` and `getDueDate()` instead of checking which class it is.
+- **One `Task` class, no subclasses.** Every task is the same kind of thing (a title and a done mark), so inheritance would add classes without adding anything. Its fields are private, so a task can only be marked done through `markDone()`.
 - **Errors do not crash the program:** letters typed for a number are caught (`InputMismatchException`), and a file that cannot be saved or loaded gives a message and keeps the current list (`IOException`, `FileNotFoundException`, `finally` closes the file).
-- **Save format:** 4 lines per task (type, title, done, due date), so loading only needs `nextLine()`.
+- **One save file, `todo.txt`:** the user never types a file name, so there is nothing to mistype and no empty-name case to handle. `TaskFile` still takes the file name as a parameter so the unit tests use their own file and never overwrite `todo.txt`.
+- **Save format:** 2 lines per task (title, then `true` or `false`), so loading only needs `nextLine()`. If the second line is not `true` or `false`, the file is rejected.
+- **Clearing the screen** prints the terminal code `\033[H\033[2J` and then `System.out.flush()`. The "Press Enter to continue..." pause stops the result from being wiped before you read it.
+
+## Code style
+
+The same standard is used in every file, and the editor applies it automatically:
+
+- **Formatting:** `.editorconfig` sets 4-space indents, no tabs, UTF-8, a newline at the end of each file and no trailing spaces. `.vscode/settings.json` turns on format-on-save with the Java formatter, so every saved file is formatted the same way. Opening braces stay on the same line (standard Java style). Lines are kept under 110 characters.
+- **Naming (Java conventions):** classes are nouns in PascalCase (`TaskList`), methods are verbs in camelCase (`markTaskDone`, `readTaskIndex`), and yes/no methods start with `is` (`isDone`, `isValidIndex`). Variables say what they hold (`taskCount`, `matchingTasks`, `biggerArray`) and there are no abbreviations; the only short names are the loop counter `i` and the exception `e`, which are standard Java.
+- **Comments:** every class and method has a `/** ... */` comment that says what it does and why it was done that way (for example why the array doubles, why search refuses an empty word, why `TaskFile` returns `true`/`false` instead of printing). Line comments are only used where a single line needs its reason explained.
 
 ## Requirements and tests
 
 | Requirement | Test cases (TestCaseTemplate.xlsx) | Unit tests (TaskListTest) |
 |---|---|---|
-| R1 Add a task, with an optional due date | TC-001, TC-002, TC-003 | addsTask, taskTypesDescribeThemselves |
-| R2 View tasks | TC-001, TC-004 | |
-| R3 Mark a task as done | TC-005, TC-007, TC-010 | marksTaskDone, rejectsInvalidPositions |
-| R4 Delete a task | TC-006, TC-007, TC-010 | removesFromMiddle, rejectsInvalidPositions |
-| R5 Wrong input does not crash the program | TC-008, TC-009 | |
-| R6 The list holds more than 5 tasks | TC-011 | growsPastFiveTasks |
-| R7 Search tasks by a word in the title | TC-012 | searchFindsMatches |
-| R8 Save the list to a named .txt file | TC-013 to TC-016 | saveThenLoadKeepsTasks |
-| R9 Load a saved list | TC-017 to TC-019 | saveThenLoadKeepsTasks, loadMissingFileReturnsNull |
-| R10 Exit | TC-020 | |
+| R1 Add a task | TC-001, TC-002 | addsTask, taskShowsItsState |
+| R2 View tasks | TC-001, TC-003 | |
+| R3 Mark a task as done | TC-004, TC-006, TC-009 | marksTaskDone, rejectsInvalidPositions |
+| R4 Delete a task | TC-005, TC-006, TC-009 | removesFromMiddle, rejectsInvalidPositions |
+| R5 Wrong input does not crash the program | TC-007, TC-008 | |
+| R6 The list holds more than 5 tasks | TC-010 | growsPastFiveTasks |
+| R7 Search tasks by a word in the title | TC-011 | searchFindsMatches |
+| R8 Save the list to todo.txt | TC-012 to TC-014 | saveThenLoadKeepsTasks |
+| R9 Load the saved list | TC-015 to TC-017 | saveThenLoadKeepsTasks, loadMissingFileReturnsNull |
+| R10 Exit | TC-019 | |
+| R11 Clear the screen before the menu | TC-018 | |
 
 ## Known limits
 
 - Search is case-sensitive ("milk" does not find "Milk").
-- Due dates are free text and are not checked.
-- Saving with a file name that already exists replaces that file.
+- Clearing the screen needs a terminal that understands the clear code (macOS Terminal, Linux, Windows Terminal). An old Windows command prompt may print odd symbols instead.
+- Saving replaces what was in `todo.txt` before, and there is only one list file.

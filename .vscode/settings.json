@@ -1,0 +1,9 @@
+{
+    "editor.formatOnSave": true,
+    "editor.insertSpaces": true,
+    "editor.tabSize": 4,
+    "editor.rulers": [110],
+    "[java]": {
+        "editor.defaultFormatter": "redhat.java"
+    }
+}
