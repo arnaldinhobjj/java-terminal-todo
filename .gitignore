@@ -1,5 +1,4 @@
 out/
 *.class
-test-tasks.txt
-todo.txt
+*.txt
 .DS_Store

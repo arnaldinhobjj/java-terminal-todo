@@ -1,3 +1,4 @@
+import java.io.File;
 import java.util.ArrayList;
 import java.util.InputMismatchException;
 import java.util.Scanner;
@@ -14,12 +15,20 @@ public class Main {
     static TaskList taskList = new TaskList();
     static Scanner input = new Scanner(System.in);
 
-    // The list is always saved to and loaded from this one file, so the user never has to
-    // type a file name and cannot mistype one. It is created in the folder the program runs from.
-    static String todoFileName = "todo.txt";
+    // The file every change is saved to straight away. "" means no file has been chosen yet,
+    // so the first added task asks for a name. Files live in the folder the program runs from.
+    static String fileName = "";
 
-    /** Shows the menu again and again until the user chooses 0. */
+    /**
+     * Opens todo.txt if it is there, then shows the menu again and again until the user chooses 0.
+     * The file is opened first because saving replaces the whole file: without loading it,
+     * the first automatic save would wipe out the tasks from last time.
+     */
     public static void main(String[] args) {
+        File todoFile = new File("todo.txt");
+        if (todoFile.exists()) {
+            openFile("todo.txt");
+        }
         int choice = -1;
         while (choice != 0) {
             clearScreen();
@@ -43,12 +52,6 @@ public class Main {
                     break;
                 case 5:
                     searchTasks();
-                    break;
-                case 6:
-                    saveToFile();
-                    break;
-                case 7:
-                    loadFromFile();
                     break;
                 case 0:
                     System.out.println("Goodbye!");
@@ -87,13 +90,22 @@ public class Main {
         System.out.println("3. Mark task as done");
         System.out.println("4. Delete task");
         System.out.println("5. Search tasks");
-        System.out.println("6. Save to " + todoFileName);
-        System.out.println("7. Load from " + todoFileName);
         System.out.println("0. Exit");
     }
 
-    /** Asks for a title and adds the task, unless the title is empty (an empty task means nothing). */
+    /**
+     * Adds a task and saves it to the file straight away, so nothing is lost if the program closes.
+     * If no file has been chosen yet, the user is asked for a file name first.
+     * An empty title is refused because an empty task means nothing.
+     */
     static void addTask() {
+        if (fileName.length() == 0) {
+            System.out.println("There is no to-do file yet.");
+            String newFileName = readFileName();
+            if (newFileName.length() == 0 || !openFile(newFileName)) {
+                return;
+            }
+        }
         String title = readText("Task title: ");
         if (title.length() == 0) {
             System.out.println("Title cannot be empty.");
@@ -101,6 +113,7 @@ public class Main {
         }
         taskList.add(new Task(title));
         System.out.println("Task added.");
+        saveToFile();
     }
 
     /** Prints every task with its number. People count from 1, arrays count from 0. */
@@ -126,6 +139,7 @@ public class Main {
         }
         taskList.markDone(index);
         System.out.println("Task marked as done.");
+        saveToFile();
     }
 
     /** Deletes the chosen task. Uses the same readTaskIndex check as markTaskDone. */
@@ -136,6 +150,7 @@ public class Main {
         }
         taskList.remove(index);
         System.out.println("Task deleted.");
+        saveToFile();
     }
 
     /**
@@ -159,28 +174,53 @@ public class Main {
         }
     }
 
-    /** Saves the list to todo.txt, replacing what was in the file before. */
+    /**
+     * Saves the whole list to the chosen file, replacing what was there before.
+     * Called after every change, so the file always matches the list on screen.
+     */
     static void saveToFile() {
-        if (TaskFile.save(taskList, todoFileName)) {
-            System.out.println("Saved " + taskList.size() + " task(s) to " + todoFileName);
+        if (TaskFile.save(taskList, fileName)) {
+            System.out.println("Saved to " + fileName + ".");
         } else {
-            System.out.println("Could not save " + todoFileName + ".");
+            System.out.println("Could not save " + fileName + ".");
         }
     }
 
     /**
-     * Replaces the current list with the one in todo.txt.
-     * The new list is only used if the whole file loaded correctly, so a missing
-     * or broken file never wipes out the tasks the user already has.
+     * Makes this the file that changes are saved to. If the file already exists, its tasks
+     * are loaded first, so saving adds to them instead of wiping them out.
+     * Returns false (and the file is not used) if it exists but is not a to-do list,
+     * because saving over it would destroy whatever it holds.
      */
-    static void loadFromFile() {
-        TaskList loadedList = TaskFile.load(todoFileName);
-        if (loadedList == null) {
-            System.out.println("Could not load " + todoFileName + ". Your current list is unchanged.");
-            return;
+    static boolean openFile(String newFileName) {
+        File file = new File(newFileName);
+        if (file.exists()) {
+            TaskList loadedList = TaskFile.load(newFileName);
+            if (loadedList == null) {
+                System.out.println(newFileName + " is not a to-do list file, so it was not used.");
+                return false;
+            }
+            taskList = loadedList;
+            System.out.println("Opened " + newFileName + " (" + taskList.size() + " task(s)).");
         }
-        taskList = loadedList;
-        System.out.println("Loaded " + taskList.size() + " task(s) from " + todoFileName);
+        fileName = newFileName;
+        return true;
+    }
+
+    /**
+     * Asks for a file name and adds ".txt" if the user left it off.
+     * Returns "" (and says why) when nothing was typed.
+     */
+    static String readFileName() {
+        String newFileName = readText("File name: ");
+        if (newFileName.length() == 0) {
+            System.out.println("File name cannot be empty.");
+            return "";
+        }
+        if (!newFileName.contains(".txt")) {
+            newFileName = newFileName + ".txt";
+        }
+        return newFileName;
     }
 
     /**
