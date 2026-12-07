@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -e
 mkdir -p out
-javac -d out $(find src -name "*.java")
-java -cp out com.todo.Main "$@"
+javac -d out src/*.java
+java -cp out Main
