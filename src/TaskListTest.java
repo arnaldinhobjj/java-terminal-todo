@@ -1,18 +1,12 @@
 import java.util.ArrayList;
 
-/**
- * Unit tests for TaskList, Task and TaskFile, written the same way
- * as CartCalculatorTest in the Week 6 testing lecture.
- *
- * Each test method follows Arrange (set up the data), Act (call the method)
- * and Assert (check the result with check). Run it with: java -cp out TaskListTest
- */
+// Unit tests for the to-do classes.
 public class TaskListTest {
-    // Counters shared by every test, so main can print one total at the end.
+    // Test result counters.
     static int passed = 0;
     static int failed = 0;
 
-    /** Prints PASS or FAIL for one expected result and counts it. */
+    // Prints PASS or FAIL and counts the result.
     static void check(String description, boolean condition) {
         if (condition) {
             passed++;
@@ -23,7 +17,7 @@ public class TaskListTest {
         }
     }
 
-    /** Typical case: the simplest thing a user does. Also checks a new task starts not done. */
+    // Tests adding a task.
     static void addsTask() {
         System.out.println("addsTask");
         TaskList list = new TaskList();
@@ -33,7 +27,7 @@ public class TaskListTest {
         check("new task is not done", !list.get(0).isDone());
     }
 
-    /** Boundary test: the array starts with room for 5, so the 6th task makes it grow. */
+    // Tests growing the task array.
     static void growsPastFiveTasks() {
         System.out.println("growsPastFiveTasks");
         TaskList list = new TaskList();
@@ -45,7 +39,7 @@ public class TaskListTest {
         check("6th task stored", list.get(5).getTitle().equals("Task 6"));
     }
 
-    /** Checks only the chosen task changes, not its neighbour, so the index is used correctly. */
+    // Tests marking a task as done.
     static void marksTaskDone() {
         System.out.println("marksTaskDone");
         TaskList list = new TaskList();
@@ -57,7 +51,7 @@ public class TaskListTest {
         check("task B is not done", !list.get(1).isDone());
     }
 
-    /** Boundary test: -1 and size() are just outside the valid positions 0 to size()-1. */
+    // Tests invalid task positions.
     static void rejectsInvalidPositions() {
         System.out.println("rejectsInvalidPositions");
         TaskList list = new TaskList();
@@ -68,7 +62,7 @@ public class TaskListTest {
         check("list unchanged", list.size() == 1 && !list.get(0).isDone());
     }
 
-    /** The middle is the hardest place to remove from: the later tasks must move left with no gap. */
+    // Tests removing a middle task.
     static void removesFromMiddle() {
         System.out.println("removesFromMiddle");
         TaskList list = new TaskList();
@@ -81,7 +75,7 @@ public class TaskListTest {
         check("C moved into B's place", list.get(1).getTitle().equals("C"));
     }
 
-    /** Checks a word that matches some tasks and a word that matches none (the empty result). */
+    // Tests searching for task titles.
     static void searchFindsMatches() {
         System.out.println("searchFindsMatches");
         TaskList list = new TaskList();
@@ -93,7 +87,7 @@ public class TaskListTest {
         check("no match gives empty result", list.search("Swim").size() == 0);
     }
 
-    /** The [ ] and [x] marks are what the user sees, so both states are checked. */
+    // Tests done and not-done display states.
     static void taskShowsItsState() {
         System.out.println("taskShowsItsState");
         Task task = new Task("Buy milk");
@@ -102,10 +96,7 @@ public class TaskListTest {
         check("done shows [x]", task.toString().equals("[x] Buy milk"));
     }
 
-    /**
-     * Round trip: whatever is saved must come back the same, including the done mark.
-     * Uses its own file name so running the tests never overwrites the user's todo.txt.
-     */
+    // Tests saving and loading tasks.
     static void saveThenLoadKeepsTasks() {
         System.out.println("saveThenLoadKeepsTasks");
         TaskList list = new TaskList();
@@ -123,14 +114,14 @@ public class TaskListTest {
         check("second task still not done", loaded.get(1).toString().equals("[ ] Study Java"));
     }
 
-    /** Error case: a missing file must give null (not crash), so Main can keep the current list. */
+    // Tests loading a missing file.
     static void loadMissingFileReturnsNull() {
         System.out.println("loadMissingFileReturnsNull");
         TaskList loaded = TaskFile.load("this-file-does-not-exist.txt");
         check("returns null", loaded == null);
     }
 
-    /** Runs every test, then prints the totals so one line shows whether everything passed. */
+    // Runs all tests and prints totals.
     public static void main(String[] args) {
         addsTask();
         growsPastFiveTasks();

@@ -1,6 +1,6 @@
 # Java Terminal Todo List
 
-A to-do list that runs in the terminal. You can add tasks, view them, mark them done, delete them, search them, and search them. Every change is saved straight away: to `todo.txt` if it exists, otherwise to a file you name when you add your first task. Files are kept in the folder you run the program from. The screen is cleared before the menu is shown; after each action the program waits for Enter so you can read the result first.
+A to-do list that runs in the terminal. You can add tasks, view them, mark them done, delete them, search them, and search them. Every change is saved straight away to `todo.txt`. Files are kept in the folder you run the program from. The screen is cleared before the menu is shown; after each action the program waits for Enter so you can read the result first.
 
 ## Run it (JDK 17 or newer)
 
@@ -62,8 +62,8 @@ The last line should say `26 passed, 0 failed`.
 - **An array that grows** instead of a fixed size: it starts with room for 5 and doubles when full, copying the tasks across (Lab 8). An `ArrayList` would do this for you, but the array shows how it works.
 - **One `Task` class, no subclasses.** Every task is the same kind of thing (a title and a done mark), so inheritance would add classes without adding anything. Its fields are private, so a task can only be marked done through `markDone()`.
 - **Errors do not crash the program:** letters typed for a number are caught (`InputMismatchException`), and a file that cannot be saved or loaded gives a message and keeps the current list (`IOException`, `FileNotFoundException`, `finally` closes the file).
-- **Automatic saving:** every add, mark done and delete saves the whole list at once, so the file always matches the screen and nothing is lost if the program is closed. There is no Save or Load option to forget.
-- **Which file:** at start the program opens `todo.txt` if it exists. If not, the first added task asks for a file name. A name that already exists is loaded first, so saving adds to its tasks instead of wiping them; a file that is not a to-do list is refused, so it is never overwritten. `TaskFile` takes the file name as a parameter so the unit tests use their own file.
+- **Automatic saving:** every add, mark done and delete saves the whole list at once, so the file always matches the screen and nothing is lost if the program is closed. Selecting Add task creates `todo.txt` automatically if it does not exist. There is no Save or Load option to forget.
+- **Which file:** at start the program opens `todo.txt` if it exists. Every add, mark done and delete saves to `todo.txt`; the program never asks the user to name a file. `TaskFile` takes the file name as a parameter so the unit tests use their own file.
 - **Save format:** 2 lines per task (title, then `true` or `false`), so loading only needs `nextLine()`. If the second line is not `true` or `false`, the file is rejected.
 - **Clearing the screen** prints the terminal code `\033[H\033[2J` and then `System.out.flush()`. The "Press Enter to continue..." pause stops the result from being wiped before you read it.
 
@@ -86,8 +86,8 @@ The same standard is used in every file, and the editor applies it automatically
 | R5 Wrong input does not crash the program | TC-007, TC-008 | |
 | R6 The list holds more than 5 tasks | TC-010 | growsPastFiveTasks |
 | R7 Search tasks by a word in the title | TC-011 | searchFindsMatches |
-| R8 Save every change automatically, asking for a file name if there is none | TC-012, TC-013, TC-016, TC-017 | saveThenLoadKeepsTasks |
-| R9 Open the saved list (todo.txt or a named file) | TC-014, TC-015, TC-017 | saveThenLoadKeepsTasks, loadMissingFileReturnsNull |
+| R8 Save every change automatically to todo.txt | TC-012, TC-013, TC-016, TC-017 | saveThenLoadKeepsTasks |
+| R9 Open the saved todo.txt list | TC-014, TC-015, TC-017 | saveThenLoadKeepsTasks, loadMissingFileReturnsNull |
 | R10 Exit | TC-019 | |
 | R11 Clear the screen before the menu | TC-018 | |
 
@@ -99,4 +99,3 @@ The project is a Git repository. Run `git log --stat` to see each stage of devel
 
 - Search is case-sensitive ("milk" does not find "Milk").
 - Clearing the screen needs a terminal that understands the clear code (macOS Terminal, Linux, Windows Terminal). An old Windows command prompt may print odd symbols instead.
-- To use a file other than `todo.txt` when `todo.txt` exists, rename or move `todo.txt` first.

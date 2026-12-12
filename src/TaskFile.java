@@ -4,25 +4,10 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 
-/**
- * Saves a TaskList to a text file and loads it back (Lecture 10).
- *
- * Each task takes 2 lines in the file, always in this order:
- *   title
- *   done      (true or false)
- * Using one line per value means loading only needs nextLine(), with no
- * splitting of text, and a person can still read the file in any text editor.
- *
- * The file name is a parameter (not fixed here) so the tests can use their own
- * file and never overwrite the user's todo.txt.
- */
+// Saves and loads to-do task files.
 public class TaskFile {
 
-    /**
-     * Writes every task to the file, replacing what was there before.
-     * Returns true or false instead of printing, so this class never talks to the
-     * user; Main decides what message to show.
-     */
+    // Saves the task list to the file.
     public static boolean save(TaskList taskList, String fileName) {
         try {
             File file = new File(fileName);
@@ -35,19 +20,15 @@ public class TaskFile {
             writer.close();
             return true;
         } catch (IOException e) {
-            // For example, the folder is read-only or a folder already has this name.
+            // The file could not be written.
             return false;
         }
     }
 
-    /**
-     * Reads the tasks from the file into a new TaskList.
-     * Returns null if the file does not exist or is not in the right format,
-     * so Main can tell the user and keep the list it already has.
-     */
+    // Loads a task list or returns null if the file is invalid.
     public static TaskList load(String fileName) {
         TaskList taskList = new TaskList();
-        // Declared before try so finally can see it and close it.
+        // Reader is closed after loading.
         Scanner reader = null;
         try {
             File file = new File(fileName);
@@ -56,8 +37,7 @@ public class TaskFile {
                 String title = reader.nextLine();
                 String doneText = reader.nextLine();
 
-                // Our files always have true or false on this line.
-                // Anything else means this is not a saved to-do list.
+                // The done value must be true or false.
                 if (!doneText.equals("true") && !doneText.equals("false")) {
                     return null;
                 }
@@ -71,10 +51,10 @@ public class TaskFile {
         } catch (FileNotFoundException e) {
             return null;
         } catch (Exception e) {
-            // The file ended part-way through a task, so it is not one of our files.
+            // The file has an invalid format.
             return null;
         } finally {
-            // finally always runs, so the file is closed even when something went wrong.
+            // Close the reader if it was opened.
             if (reader != null) {
                 reader.close();
             }
