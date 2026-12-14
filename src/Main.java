@@ -18,6 +18,8 @@ public class Main {
     static Scanner input = new Scanner(System.in);
     // final because the program always uses this one file; written once so it cannot be mistyped.
     static final String FILE_NAME = "todo.txt";
+    // Set to false when todo.txt holds something that is not a to-do list, so it is never saved over.
+    static boolean fileIsUsable = true;
 
     /**
      * Opens todo.txt if it is there, then shows the menu again and again until the user chooses 0.
@@ -209,6 +211,11 @@ public class Main {
      * Called after every change, so the file always matches the list on screen.
      */
     static void saveToFile() {
+        // Bug found in testing (TC-017): without this check, adding a task wiped out a file we could not read.
+        if (!fileIsUsable) {
+            System.out.println(FILE_NAME + " was not changed, because it is not a to-do list file.");
+            return;
+        }
         if (TaskFile.save(taskList, FILE_NAME)) {
             System.out.println("Saved to " + FILE_NAME + ".");
         } else {
@@ -220,6 +227,7 @@ public class Main {
      * Loads the tasks from todo.txt at start-up.
      * Returns false (and keeps the empty list) if the file is not a to-do list,
      * so the program still starts instead of crashing on a bad file.
+     * It also marks the file as not usable, so saving can never overwrite what it holds.
      */
     static boolean openFile() {
         File file = new File(FILE_NAME);
@@ -227,6 +235,7 @@ public class Main {
             TaskList loadedList = TaskFile.load(FILE_NAME);
             if (loadedList == null) {
                 System.out.println(FILE_NAME + " is not a to-do list file, so it was not used.");
+                fileIsUsable = false;
                 return false;
             }
             taskList = loadedList;
