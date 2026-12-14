@@ -4,30 +4,21 @@ A to-do list that runs in the terminal. You can add normal or important tasks, v
 
 ## Run it (JDK 17 or newer)
 
-macOS / Linux:
+Open a terminal in the project folder (the one that holds `src`). First compile the code, then run it.
+The same commands work on macOS, Linux and Windows:
 
 ```bash
-./run.sh
+javac -d out src/*.java
+java -cp out Main
 ```
 
-Windows:
-
-```bat
-run.bat
-```
+`javac` turns the `.java` files in `src` into `.class` files in `out`; `java` then runs the `Main` class from `out`.
 
 ## Run the unit tests
 
-macOS / Linux:
-
 ```bash
-./test.sh
-```
-
-Windows:
-
-```bat
-test.bat
+javac -d out src/*.java
+java -cp out TaskListTest
 ```
 
 The last line should say `32 passed, 0 failed`.
