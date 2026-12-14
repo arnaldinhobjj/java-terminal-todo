@@ -4,14 +4,26 @@ import java.util.ArrayList;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
-// The terminal menu for the to-do list.
+/**
+ * The terminal menu for the to-do list.
+ *
+ * This class only talks to the user: it prints messages and reads input.
+ * The work on the tasks is done by TaskList, and saving/loading by TaskFile.
+ * Keeping these apart means each class has one job and can be tested on its own.
+ */
 public class Main {
-    // Shared task list and input scanner.
+    // static because main is static and every menu method uses the same list and Scanner.
     static TaskList taskList = new TaskList();
+    // One Scanner for the whole program: closing a second one on System.in would close the input.
     static Scanner input = new Scanner(System.in);
+    // final because the program always uses this one file; written once so it cannot be mistyped.
     static final String FILE_NAME = "todo.txt";
 
-    // Opens todo.txt if it exists and runs the menu until exit.
+    /**
+     * Opens todo.txt if it is there, then shows the menu again and again until the user chooses 0.
+     * The file is opened first because saving replaces the whole file: without loading it,
+     * the first automatic save would wipe out the tasks from last time.
+     */
     public static void main(String[] args) {
         File todoFile = new File(FILE_NAME);
         if (todoFile.exists()) {
@@ -23,7 +35,7 @@ public class Main {
             printMenu();
             choice = readNumber("Choose an option: ");
 
-            // Switches between the numbered menu options.
+            // A switch reads more clearly than a chain of if/else when one number picks the action.
             switch (choice) {
                 case 1:
                     addTask();
@@ -46,7 +58,7 @@ public class Main {
                 default:
                     System.out.println("Invalid option.");
             }
-            // Wait before clearing so the result stays visible.
+            // Wait before the screen is cleared again, so the user can read the result.
             if (choice != 0) {
                 readText("Press Enter to continue...");
             }
@@ -54,13 +66,21 @@ public class Main {
         input.close();
     }
 
-    // Clears the terminal screen.
+    /**
+     * Clears the terminal so the menu always starts at the top of an empty screen.
+     * "\033[H\033[2J" is a special code the terminal understands: move the cursor
+     * to the top-left, then clear everything. flush() sends it to the screen straight away.
+     */
     static void clearScreen() {
         System.out.print("\033[H\033[2J");
         System.out.flush();
     }
 
-    // Prints the numbered menu.
+    /**
+     * Prints the menu. Options are numbered so the user types one number,
+     * which is quicker than typing a command and simple to check.
+     * 0 is Exit so it stays the same however many options are added above it.
+     */
     static void printMenu() {
         System.out.println("=== TODO LIST ===");
         System.out.println("1. Add task");
@@ -71,7 +91,12 @@ public class Main {
         System.out.println("0. Exit");
     }
 
-    // Adds a task and saves it to todo.txt.
+    /**
+     * Adds a normal or important task and saves it to the file straight away,
+     * so nothing is lost if the program closes.
+     * An empty title is refused because an empty task means nothing.
+     * The answer to "Important?" must be y or n, so a typo does not silently pick one.
+     */
     static void addTask() {
         if (!createTodoFile()) {
             return;
@@ -81,12 +106,29 @@ public class Main {
             System.out.println("Title cannot be empty.");
             return;
         }
-        taskList.add(new Task(title));
+        String answer = readText("Important? (y/n): ");
+        Task task;
+        if (answer.equals("y")) {
+            task = new ImportantTask(title);
+        } else if (answer.equals("n")) {
+            task = new NormalTask(title);
+        } else {
+            System.out.println("Please answer y or n. The task was not added.");
+            return;
+        }
+        // The list stores both kinds as Task, so nothing below needs to know which one it is.
+        taskList.add(task);
         System.out.println("Task added.");
         saveToFile();
     }
 
-    // Creates todo.txt if missing and reports whether it succeeded.
+    /**
+     * Makes sure todo.txt exists before the first task is added, and says so if it cannot be made.
+     * Checking first means the user finds out about a problem (for example a read-only folder)
+     * before typing a task, not after.
+     * createNewFile returns false if the file could not be made, and throws IOException on errors
+     * (Lecture 10), so both cases give the same message.
+     */
     static boolean createTodoFile() {
         File file = new File(FILE_NAME);
         if (file.exists()) {
@@ -104,19 +146,22 @@ public class Main {
         }
     }
 
-    // Prints every task with a one-based number.
+    /** Prints every task with its number. People count from 1, arrays count from 0. */
     static void viewTasks() {
         if (taskList.size() == 0) {
             System.out.println("No tasks yet.");
             return;
         }
         for (int i = 0; i < taskList.size(); i++) {
-            // toString adds the done or not-done mark.
+            // Printing a task calls its own toString, so important tasks show their label (polymorphism).
             System.out.println((i + 1) + ". " + taskList.get(i));
         }
     }
 
-    // Marks the chosen task as done.
+    /**
+     * Marks the chosen task as done.
+     * readTaskIndex has already checked the number, so -1 is the only "stop" signal needed here.
+     */
     static void markTaskDone() {
         int index = readTaskIndex();
         if (index == -1) {
@@ -127,7 +172,7 @@ public class Main {
         saveToFile();
     }
 
-    // Deletes the chosen task.
+    /** Deletes the chosen task. Uses the same readTaskIndex check as markTaskDone. */
     static void deleteTask() {
         int index = readTaskIndex();
         if (index == -1) {
@@ -138,7 +183,11 @@ public class Main {
         saveToFile();
     }
 
-    // Lists tasks whose titles contain the search word.
+    /**
+     * Lists the tasks whose title contains the word the user types.
+     * An empty word is refused because every title "contains" the empty text,
+     * so it would match everything and not be a real search.
+     */
     static void searchTasks() {
         String word = readText("Search for: ");
         if (word.length() == 0) {
@@ -155,7 +204,10 @@ public class Main {
         }
     }
 
-    // Saves the complete task list to todo.txt.
+    /**
+     * Saves the whole list to todo.txt, replacing what was there before.
+     * Called after every change, so the file always matches the list on screen.
+     */
     static void saveToFile() {
         if (TaskFile.save(taskList, FILE_NAME)) {
             System.out.println("Saved to " + FILE_NAME + ".");
@@ -164,7 +216,11 @@ public class Main {
         }
     }
 
-    // Opens todo.txt and loads its tasks if valid.
+    /**
+     * Loads the tasks from todo.txt at start-up.
+     * Returns false (and keeps the empty list) if the file is not a to-do list,
+     * so the program still starts instead of crashing on a bad file.
+     */
     static boolean openFile() {
         File file = new File(FILE_NAME);
         if (file.exists()) {
@@ -179,7 +235,11 @@ public class Main {
         return true;
     }
 
-    // Reads and validates a one-based task number.
+    /**
+     * Shows the tasks and asks the user to pick one.
+     * Returns the array index of that task, or -1 if the list is empty or the number is wrong.
+     * markTaskDone and deleteTask both use this, so the checking code is written only once.
+     */
     static int readTaskIndex() {
         viewTasks();
         if (taskList.size() == 0) {
@@ -193,14 +253,21 @@ public class Main {
         return index;
     }
 
-    // Prints a prompt and returns the line entered by the user.
+    /**
+     * Prints the prompt and returns the line the user types.
+     * flush() makes sure the prompt is on screen before the program waits for input.
+     */
     static String readText(String prompt) {
         System.out.print(prompt);
         System.out.flush();
         return input.nextLine();
     }
 
-    // Prints a prompt and reads a whole number safely.
+    /**
+     * Prints the prompt and reads a whole number.
+     * If the user types letters, nextInt throws an InputMismatchException (Lecture 10).
+     * We catch it and return -1, so the program says "Invalid option" instead of crashing.
+     */
     static int readNumber(String prompt) {
         System.out.print(prompt);
         System.out.flush();
